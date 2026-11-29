@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body>
+<title>Lava-Jato Controle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: barra superior com abas; cada aba é um painel de trabalho com formulário à esquerda e listas à direita, uma coluna no celular. */
+:root{
+  --bg:#EEF2F4; --surface:#FFFFFF; --surface-2:#F5F8F9; --ink:#14232C; --muted:#56676F; --line:#D2DCE0;
+  --accent:#0B6E8A; --accent-ink:#FFFFFF; --accent-soft:#DCEEF3;
+  --plate:#003399; --plate-ink:#FFFFFF;
+  --ok:#21794A; --ok-soft:#DBF0E3; --warn:#946000; --warn-soft:#F8ECD0; --bad:#B23A2E; --bad-soft:#F7DEDA;
+  --f-display:"Barlow Condensed","Arial Narrow","Segoe UI",system-ui,sans-serif;
+  --f-body:"Barlow","Segoe UI",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  --r:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D161B; --surface:#152129; --surface-2:#1A2932; --ink:#E1EAEE; --muted:#93A6AF; --line:#293B45;
+  --accent:#4FB6D3; --accent-ink:#06171D; --accent-soft:#163543;
+  --plate:#2F5FD0; --plate-ink:#FFFFFF;
+  --ok:#5CC48B; --ok-soft:#163626; --warn:#E5AC45; --warn-soft:#3A2D12; --bad:#EC7A6D; --bad-soft:#401E1A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D161B; --surface:#152129; --surface-2:#1A2932; --ink:#E1EAEE; --muted:#93A6AF; --line:#293B45;
+  --accent:#4FB6D3; --accent-ink:#06171D; --accent-soft:#163543;
+  --plate:#2F5FD0; --plate-ink:#FFFFFF;
+  --ok:#5CC48B; --ok-soft:#163626; --warn:#E5AC45; --warn-soft:#3A2D12; --bad:#EC7A6D; --bad-soft:#401E1A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.1;letter-spacing:.01em}
+h2{font-size:1.7rem;font-weight:700}
+h3{font-size:1.2rem;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.label{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top-in{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1280px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{font-family:var(--f-display);font-size:1.4rem;font-weight:700;letter-spacing:.02em}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tabs a{padding:7px 12px;border-radius:var(--r);text-decoration:none;color:var(--muted);font-weight:600}
+.tabs a:hover{color:var(--ink);background:var(--surface-2)}
+.tabs a[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.badge-count{display:inline-block;min-width:1.4em;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--bad);color:#fff;font-size:.75rem;text-align:center;line-height:1.4em}
+.saved{margin-left:auto;font-size:.8rem;color:var(--muted)}
+
+main{max-width:1280px;margin:0 auto;padding-block:20px 60px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.view{display:grid;gap:18px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.head p{margin:4px 0 0;color:var(--muted);max-width:68ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;min-width:0;display:grid;gap:12px;align-content:start}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cols{display:grid;grid-template-columns:minmax(300px,380px) 1fr;gap:18px;align-items:start}
+.cols.cli{grid-template-columns:1fr}
+.cols.cli form.grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:900px){.cols.cli form.grid{grid-template-columns:1fr 1fr}}
+td .nw{white-space:nowrap}
+.cols-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media (max-width:900px){.cols,.cols-2{grid-template-columns:1fr}}
+
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);padding:8px 14px;border-radius:var(--r);cursor:pointer;font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.sm{padding:4px 9px;font-size:.85rem}
+.btn.danger{color:var(--bad)}
+.btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+.btn.wa{color:var(--ok);border-color:var(--ok)}
+
+form.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+form.grid .full{grid-column:1/-1}
+.field{display:grid;gap:4px;min-width:0}
+.field label{font-size:.8rem;font-weight:600;color:var(--muted)}
+input,select,textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2)}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;background:var(--surface)}
+input.plate-in{font-family:var(--f-mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.hint{font-size:.8rem;color:var(--muted)}
+
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:2px}
+.kpi .v{font-family:var(--f-display);font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi.hl{border-color:var(--accent);background:var(--accent-soft)}
+
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.r,th.r{text-align:right}
+tfoot td{font-weight:700;border-top:2px solid var(--line);border-bottom:0}
+td input.inline{padding:4px 6px;width:auto;min-width:9.5em}
+.empty{padding:18px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:var(--r)}
+
+/* placa no estilo Mercosul */
+.plate{display:inline-grid;grid-template-rows:auto auto;border:1.5px solid var(--ink);border-radius:4px;overflow:hidden;background:#fff;color:#111;min-width:6.6em;text-align:center;line-height:1}
+.plate i{display:block;background:var(--plate);color:var(--plate-ink);font-style:normal;font-size:.5rem;letter-spacing:.2em;padding:1px 0;font-family:var(--f-body);font-weight:600}
+.plate b{font-family:var(--f-mono);font-weight:700;font-size:.92rem;letter-spacing:.06em;padding:3px 6px 2px}
+
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:.8rem;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.none{background:var(--surface-2);color:var(--muted)}
+tr.st-bad td:first-child{box-shadow:inset 3px 0 0 var(--bad)}
+tr.st-warn td:first-child{box-shadow:inset 3px 0 0 var(--warn)}
+tr.st-ok td:first-child{box-shadow:inset 3px 0 0 var(--ok)}
+
+.banner{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;padding:10px 14px;border-radius:var(--r);background:var(--warn-soft);color:var(--ink);border:1px solid var(--warn)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:var(--r);font-weight:600;z-index:20;max-width:calc(100% - 32px)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.seg button{border:0;background:var(--surface);padding:6px 12px;cursor:pointer;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.bar{height:6px;border-radius:3px;background:var(--surface-2);overflow:hidden;min-width:60px}
+.bar span{display:block;height:100%;background:var(--accent)}
+.bar.low span{background:var(--bad)}
+@media (prefers-reduced-motion:no-preference){.btn,.tabs a{transition:background .15s,color .15s}}
+</style>
+
+<header class="top"><div class="top-in">
+  <div class="brand">
+    <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c4 6 9 11 9 17a9 9 0 0 1-18 0c0-6 5-11 9-17z" fill="var(--accent)"/><path d="M12 21a4 4 0 0 0 4 4" stroke="var(--accent-ink)" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+    <b id="brandName">Lava-Jato</b>
+  </div>
+  <nav class="tabs" aria-label="Seções">
+    <a href="#hoje">Hoje</a>
+    <a href="#lavagens">Lavagens</a>
+    <a href="#clientes">Clientes<span id="alertCount"></span></a>
+    <a href="#estoque">Estoque</a>
+    <a href="#lavadores">Comissões</a>
+    <a href="#ajustes">Ajustes</a>
+  </nav>
+  <span class="saved" id="saved"></span>
+</div></header>
+
+<main id="main"></main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* ===================== dados ===================== */
+const KEY='lavajato.v1';
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+Number(n));return iso(d)};
+const diffDays=(a,b)=>Math.round((new Date(a+'T12:00:00')-new Date(b+'T12:00:00'))/864e5);
+const brDate=s=>s?s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'—';
+const money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const qty=v=>(Number(v)||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normPlate=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,7);
+const digits=s=>String(s||'').replace(/\D/g,'');
+const fmtPhone=s=>{const d=digits(s);if(d.length===11)return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;if(d.length===10)return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;return s||''};
+const plateHTML=p=>`<span class="plate"><i>BRASIL</i><b>${esc(p.length===7?p.slice(0,3)+p.slice(3):p)}</b></span>`;
+
+function blank(){return{
+  config:{empresa:'Meu Lava-Jato',comissao:30,diasPadrao:15,aviso:3},
+  servicos:[
+    {id:uid(),nome:'Lavagem simples',preco:40},
+    {id:uid(),nome:'Lavagem completa',preco:60},
+    {id:uid(),nome:'Lavagem + cera',preco:80},
+    {id:uid(),nome:'Higienização interna',preco:150},
+    {id:uid(),nome:'Moto',preco:25},
+    {id:uid(),nome:'Caminhonete / SUV',preco:80}],
+  lavadores:[],clientes:[],lavagens:[],produtos:[],movs:[],exemplo:false};
+}
+function sample(){
+  const s=blank();s.exemplo=true;
+  const L=['João','Marcos','Pedro'].map(n=>({id:uid(),nome:n}));s.lavadores=L;
+  const P=[['Shampoo automotivo','L',18,5],['Pretinho (pneu)','L',22,3],['Cera líquida','L',35,2],['Desengraxante','L',15,5],['Silicone painel','L',20,2],['Flanela / pano','un',4,10]]
+    .map(([nome,unidade,custo,minimo])=>({id:uid(),nome,unidade,custo,minimo}));s.produtos=P;
+  const t=today();
+  P.forEach((p,i)=>s.movs.push({id:uid(),data:addDays(t,-20),produtoId:p.id,tipo:'entrada',qtd:[20,10,5,20,5,30][i],custo:p.custo,obs:'Compra inicial (exemplo)'}));
+  const C=[['ABC1D23','Carlos Souza','11987654321',15,-16],['QWE4R56','Ana Lima','11912345678',10,-8],['RTY7U89','Fernanda Alves','21998877665',15,-5],['BRA2E19','Roberto Dias','11955554444',15,0],['MOT0O12','Luana Rocha','11933332222',10,0]];
+  C.forEach(([placa,nome,tel,dias,off],i)=>{
+    const c={id:uid(),placa,nome,telefone:tel,modelo:['Gol prata','HB20 branco','Onix preto','Hilux','CG 160'][i],diasRetorno:dias,alerta:'',obs:''};s.clientes.push(c);
+    const srv=s.servicos[[1,0,2,5,4][i]];
+    s.lavagens.push({id:uid(),data:addDays(t,off),clienteId:c.id,placa,servico:srv.nome,valor:srv.preco,lavadorId:L[i%3].id,pagamento:['Pix','Dinheiro','Cartão','Pix','Pix'][i],comissao:30});
+    c.alerta=addDays(addDays(t,off),dias);
+  });
+  [[0,0.5],[1,0.2],[3,0.3],[5,2]].forEach(([pi,q])=>s.movs.push({id:uid(),data:t,produtoId:P[pi].id,tipo:'saida',qtd:q,custo:P[pi].custo,obs:'Uso do dia (exemplo)'}));
+  return s;
+}
+let S, storageOK=true;
+try{const raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):null}catch(e){storageOK=false;S=null}
+if(!S||!S.config)S=sample();
+['servicos','lavadores','clientes','lavagens','produtos','movs'].forEach(k=>S[k]=S[k]||[]);
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true;$('#saved').textContent='Salvo '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+  catch(e){storageOK=false;$('#saved').textContent='Não foi possível salvar neste navegador. Use Backup.'}
+}
+const $=s=>document.querySelector(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2600)}
+
+/* ===================== regras ===================== */
+const cliById=id=>S.clientes.find(c=>c.id===id);
+const cliByPlate=p=>S.clientes.find(c=>c.placa===p);
+const lavName=id=>(S.lavadores.find(l=>l.id===id)||{}).nome||'—';
+const prodById=id=>S.produtos.find(p=>p.id===id);
+function ultimaLavagem(c){let u='';for(const l of S.lavagens)if(l.clienteId===c.id&&l.data>u)u=l.data;return u}
+function nLavagens(c){return S.lavagens.filter(l=>l.clienteId===c.id).length}
+function status(c){
+  const t=today();
+  if(!c.alerta)return{k:'none',t:'Sem data',d:null};
+  const falta=diffDays(c.alerta,t);
+  if(falta<=0)return{k:'bad',t:falta===0?'Chamar hoje':`Atrasado ${-falta}d`,d:falta};
+  if(falta<=Number(S.config.aviso||0))return{k:'warn',t:`Faltam ${falta}d`,d:falta};
+  return{k:'ok',t:`Em dia (${falta}d)`,d:falta};
+}
+const comissaoDe=l=>(Number(l.valor)||0)*(Number(l.comissao??S.config.comissao)||0)/100;
+function saldo(pid){let s=0;for(const m of S.movs)if(m.produtoId===pid)s+=m.tipo==='entrada'?Number(m.qtd):-Number(m.qtd);return s}
+function inRange(d,a,b){return(!a||d>=a)&&(!b||d<=b)}
+function waLink(c){
+  const d=digits(c.telefone);if(d.length<10)return'';
+  const n=d.length<=11?'55'+d:d;
+  const u=ultimaLavagem(c);const dias=u?diffDays(today(),u):null;
+  const msg=`Olá, ${c.nome.split(' ')[0]}! Aqui é do ${S.config.empresa}. `+(dias!=null?`Já faz ${dias} dias desde a última lavagem do seu carro (${c.placa}). `:'')+`Que tal agendar uma lavagem? 🚗💦`;
+  return `https://wa.me/${n}?text=${encodeURIComponent(msg)}`;
+}
+function alertsList(){return S.clientes.map(c=>({c,s:status(c)})).filter(x=>x.s.k==='bad'||x.s.k==='warn').sort((a,b)=>a.s.d-b.s.d)}
+
+/* ===================== estado da tela ===================== */
+const UI={dia:today(),de:addDays(today(),-6),ate:today(),busca:'',filtroSt:'todos',editCli:null,estDe:addDays(today(),-29),estAte:today(),comDe:'',comAte:today()};
+{const d=new Date();UI.comDe=iso(new Date(d.getFullYear(),d.getMonth(),1));}
+
+/* ===================== componentes ===================== */
+function delBtn(action,id,label='Excluir'){return `<button type="button" class="btn sm danger" data-del="${action}" data-id="${id}">${label}</button>`}
+function opts(list,val,lab=x=>x.nome,v=x=>x.id){return list.map(x=>`<option value="${esc(v(x))}"${v(x)===val?' selected':''}>${esc(lab(x))}</option>`).join('')}
+function plateDatalist(){return `<datalist id="dlPlacas">${S.clientes.map(c=>`<option value="${esc(c.placa)}">${esc(c.nome)}</option>`).join('')}</datalist>`}
+
+function entradaForm(){
+  const lastLav=S.lavadores[0]?.id||'';
+  return `<section class="panel">
+    <h3>Dar entrada no carro</h3>
+    <form class="grid" id="fEntrada" autocomplete="off">
+      <div class="field"><label for="eData">Data</label><input id="eData" type="date" value="${UI.dia}" required></div>
+      <div class="field"><label for="ePlaca">Placa</label><input id="ePlaca" class="plate-in" list="dlPlacas" placeholder="ABC1D23" required maxlength="8"></div>
+      <div class="field full"><label for="eNome">Nome do cliente</label><input id="eNome" required></div>
+      <div class="field"><label for="eTel">Telefone / WhatsApp</label><input id="eTel" inputmode="tel" placeholder="(11) 98765-4321"></div>
+      <div class="field"><label for="eModelo">Carro (modelo/cor)</label><input id="eModelo" placeholder="Gol prata"></div>
+      <div class="field full"><label for="eServ">Serviço</label><select id="eServ">${opts(S.servicos,S.servicos[0]?.id,x=>x.nome+' · '+money(x.preco))}</select></div>
+      <div class="field"><label for="eValor">Valor (R$)</label><input id="eValor" type="number" step="0.01" min="0" value="${S.servicos[0]?.preco??''}" required></div>
+      <div class="field"><label for="ePag">Pagamento</label><select id="ePag"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Fiado</option></select></div>
+      <div class="field"><label for="eLav">Lavador</label><select id="eLav">${S.lavadores.length?opts(S.lavadores,lastLav):'<option value="">Cadastre em Comissões</option>'}</select></div>
+      <div class="field"><label for="eDias">Voltar em (dias)</label><input id="eDias" type="number" min="1" value="${S.config.diasPadrao}"></div>
+      <p class="hint full" id="eInfo">Digite a placa. Se o carro já veio antes, os dados do cliente aparecem sozinhos.</p>
+      <div class="full row"><button class="btn primary" type="submit">Registrar entrada</button></div>
+    </form>${plateDatalist()}
+  </section>`;
+}
+
+/* ===================== telas ===================== */
+const V={};
+V.hoje=()=>{
+  const d=UI.dia;
+  const lav=S.lavagens.filter(l=>l.data===d);
+  const fat=lav.reduce((a,l)=>a+Number(l.valor),0);
+  const com=lav.reduce((a,l)=>a+comissaoDe(l),0);
+  const saidas=S.movs.filter(m=>m.data===d&&m.tipo==='saida');
+  const mat=saidas.reduce((a,m)=>a+Number(m.qtd)*Number(m.custo||prodById(m.produtoId)?.custo||0),0);
+  const porLav={};lav.forEach(l=>{const k=l.lavadorId||'';(porLav[k]=porLav[k]||{n:0,v:0,c:0});porLav[k].n++;porLav[k].v+=Number(l.valor);porLav[k].c+=comissaoDe(l)});
+  const al=alertsList();
+  return `<div class="head"><div><h2>${d===today()?'Hoje':'Dia '+brDate(d)}</h2><p>Entrada dos carros, comissão dos lavadores e material gasto no dia.</p></div>
+    <div class="row"><label class="label" for="dia">Dia</label><input id="dia" type="date" value="${d}" style="width:auto"></div></div>
+  ${S.exemplo?`<div class="banner"><span><b>Dados de exemplo.</b> Esses carros, clientes e produtos são só para você ver como funciona.</span><span class="row"><button class="btn sm" data-act="limparExemplo">Apagar exemplos e começar</button></span></div>`:''}
+  ${!storageOK?`<div class="banner"><span>Este navegador não está deixando salvar. Faça Backup em Ajustes antes de fechar.</span></div>`:''}
+  <div class="kpis">
+    <div class="kpi"><span class="label">Carros</span><span class="v">${lav.length}</span></div>
+    <div class="kpi"><span class="label">Faturamento</span><span class="v">${money(fat)}</span></div>
+    <div class="kpi"><span class="label">Comissão lavadores</span><span class="v">${money(com)}</span></div>
+    <div class="kpi"><span class="label">Material gasto</span><span class="v">${money(mat)}</span></div>
+    <div class="kpi hl"><span class="label">Sobra do dia</span><span class="v">${money(fat-com-mat)}</span></div>
+  </div>
+  <div class="cols">
+    ${entradaForm()}
+    <div class="view">
+      <section class="panel"><div class="head"><h3>Carros do dia</h3><span class="muted small">${lav.length} carro(s)</span></div>
+        ${lav.length?`<div class="tbl-wrap"><table><thead><tr><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
+        ${lav.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}<div class="muted small">${esc(c.modelo||'')}</div></td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
+        </tbody><tfoot><tr><td colspan="5">Total</td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:`<div class="empty">Nenhum carro neste dia ainda. Use o formulário para dar entrada.</div>`}
+      </section>
+      <div class="cols-2">
+        <section class="panel"><h3>Comissão do dia</h3>
+          ${Object.keys(porLav).length?`<table><thead><tr><th>Lavador</th><th class="r">Carros</th><th class="r">A pagar</th></tr></thead><tbody>${Object.entries(porLav).map(([k,x])=>`<tr><td>${esc(lavName(k))}</td><td class="r">${x.n}</td><td class="r"><b>${money(x.c)}</b></td></tr>`).join('')}</tbody></table>`:`<div class="empty">Sem lavagens no dia.</div>`}
+        </section>
+        <section class="panel"><div class="head"><h3>Material gasto</h3><a class="btn sm" href="#estoque">Lançar saída</a></div>
+          ${saidas.length?`<table><thead><tr><th>Produto</th><th class="r">Qtd</th><th class="r">Custo</th></tr></thead><tbody>${saidas.map(m=>{const p=prodById(m.produtoId)||{};return `<tr><td>${esc(p.nome||'?')}</td><td class="r">${qty(m.qtd)} ${esc(p.unidade||'')}</td><td class="r">${money(m.qtd*(m.custo||p.custo||0))}</td></tr>`}).join('')}</tbody></table>`:`<div class="empty">Nenhuma saída de material lançada no dia.</div>`}
+        </section>
+      </div>
+      <section class="panel"><div class="head"><h3>Clientes para chamar</h3><a class="btn sm" href="#clientes">Ver todos</a></div>
+        ${al.length?`<div class="tbl-wrap"><table><tbody>${al.slice(0,8).map(({c,s})=>`<tr class="st-${s.k}"><td>${plateHTML(c.placa)}</td><td>${esc(c.nome)}<div class="muted small">${fmtPhone(c.telefone)}</div></td><td><span class="pill ${s.k}">${s.t}</span></td><td class="r">${waLink(c)?`<a class="btn sm wa" href="${waLink(c)}" target="_blank" rel="noopener">WhatsApp</a>`:''}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty">Ninguém atrasado. Todos os clientes estão em dia.</div>`}
+      </section>
+    </div>
+  </div>`;
+};
+
+V.lavagens=()=>{
+  const list=S.lavagens.filter(l=>inRange(l.data,UI.de,UI.ate)).sort((a,b)=>b.data.localeCompare(a.data));
+  const fat=list.reduce((a,l)=>a+Number(l.valor),0),com=list.reduce((a,l)=>a+comissaoDe(l),0);
+  const porPag={};list.forEach(l=>porPag[l.pagamento]=(porPag[l.pagamento]||0)+Number(l.valor));
+  const porDia={};list.forEach(l=>{porDia[l.data]=porDia[l.data]||{n:0,v:0};porDia[l.data].n++;porDia[l.data].v+=Number(l.valor)});
+  return `<div class="head"><div><h2>Lavagens</h2><p>Todas as entradas de carros por período, com totais por forma de pagamento.</p></div>
+    <div class="row"><label class="label" for="lDe">De</label><input id="lDe" type="date" value="${UI.de}" style="width:auto"><label class="label" for="lAte">até</label><input id="lAte" type="date" value="${UI.ate}" style="width:auto"><button class="btn sm" data-act="csvLav">Exportar CSV</button></div></div>
+  <div class="kpis">
+    <div class="kpi"><span class="label">Carros</span><span class="v">${list.length}</span></div>
+    <div class="kpi"><span class="label">Faturamento</span><span class="v">${money(fat)}</span></div>
+    <div class="kpi"><span class="label">Comissões</span><span class="v">${money(com)}</span></div>
+    <div class="kpi"><span class="label">Ticket médio</span><span class="v">${money(list.length?fat/list.length:0)}</span></div>
+    <div class="kpi"><span class="label">Média carros/dia</span><span class="v">${qty(Object.keys(porDia).length?list.length/Object.keys(porDia).length:0)}</span></div>
+  </div>
+  <div class="cols">
+    <div class="view">
+      <section class="panel"><h3>Por forma de pagamento</h3>${Object.keys(porPag).length?`<table><tbody>${Object.entries(porPag).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="r">${money(v)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Sem lavagens no período.</div>'}</section>
+      <section class="panel"><h3>Por dia</h3>${Object.keys(porDia).length?`<table><thead><tr><th>Dia</th><th class="r">Carros</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(porDia).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,x])=>`<tr><td>${brDate(k)}</td><td class="r">${x.n}</td><td class="r">${money(x.v)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">—</div>'}</section>
+    </div>
+    <section class="panel">
+      ${list.length?`<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
+      ${list.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${brDate(l.data)}</td><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}</td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
+      </tbody><tfoot><tr><td colspan="6">Total</td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Nenhuma lavagem nesse período.</div>'}
+    </section>
+  </div>`;
+};
+
+V.clientes=()=>{
+  const q=UI.busca.toLowerCase();
+  let list=S.clientes.map(c=>({c,s:status(c),u:ultimaLavagem(c)}));
+  if(q)list=list.filter(({c})=>(c.placa+' '+c.nome+' '+c.telefone+' '+(c.modelo||'')).toLowerCase().includes(q));
+  const cnt={todos:list.length,bad:0,warn:0,ok:0};list.forEach(x=>cnt[x.s.k]=(cnt[x.s.k]||0)+1);
+  if(UI.filtroSt!=='todos')list=list.filter(x=>x.s.k===UI.filtroSt);
+  list.sort((a,b)=>(a.s.d??9999)-(b.s.d??9999));
+  const e=UI.editCli?cliById(UI.editCli):null;
+  return `<div class="head"><div><h2>Clientes</h2><p>Cada carro tem uma data de alerta. Verde: em dia. Amarelo: está chegando a data (faltam ${S.config.aviso} dias ou menos). Vermelho: passou da data, hora de chamar no WhatsApp.</p></div></div>
+  <div class="cols cli">
+    <section class="panel"><h3>${e?'Editar cliente':'Novo cliente'}</h3>
+      <form class="grid" id="fCli" autocomplete="off">
+        <div class="field"><label for="cPlaca">Placa</label><input id="cPlaca" class="plate-in" required maxlength="8" value="${esc(e?.placa||'')}"></div>
+        <div class="field"><label for="cModelo">Carro</label><input id="cModelo" value="${esc(e?.modelo||'')}"></div>
+        <div class="field"><label for="cNome">Nome</label><input id="cNome" required value="${esc(e?.nome||'')}"></div>
+        <div class="field"><label for="cTel">Telefone / WhatsApp</label><input id="cTel" inputmode="tel" value="${esc(e?.telefone||'')}"></div>
+        <div class="field"><label for="cDias">Voltar em (dias)</label><input id="cDias" type="number" min="1" value="${e?.diasRetorno??S.config.diasPadrao}"></div>
+        <div class="field"><label for="cAlerta">Data do alerta</label><input id="cAlerta" type="date" value="${esc(e?.alerta||'')}"></div>
+        <div class="field"><label for="cObs">Observações</label><input id="cObs" value="${esc(e?.obs||'')}"></div>
+        <p class="hint full">A data do alerta é preenchida sozinha a cada lavagem (data da lavagem + dias). Você pode mudar à mão quando quiser.</p>
+        <div class="full row"><button class="btn primary" type="submit">${e?'Salvar alterações':'Cadastrar cliente'}</button>${e?'<button type="button" class="btn" data-act="cancelEdit">Cancelar</button>':''}</div>
+      </form>
+    </section>
+    <section class="panel">
+      <div class="row" style="justify-content:space-between">
+        <input id="busca" type="search" placeholder="Buscar placa, nome ou telefone" value="${esc(UI.busca)}" style="max-width:320px">
+        <div class="seg" role="group" aria-label="Filtrar por situação">
+          ${[['todos','Todos'],['bad','Vermelho'],['warn','Amarelo'],['ok','Verde']].map(([k,t])=>`<button type="button" data-st="${k}" aria-pressed="${UI.filtroSt===k}">${t} (${cnt[k]||0})</button>`).join('')}
+        </div>
+      </div>
+      ${list.length?`<div class="tbl-wrap"><table><thead><tr><th>Placa</th><th>Cliente</th><th>Última lavagem</th><th class="r">Lavagens</th><th class="r">Dias</th><th>Data do alerta</th><th>Situação</th><th></th></tr></thead><tbody>
+      ${list.map(({c,s,u})=>`<tr class="st-${s.k}"><td>${plateHTML(c.placa)}</td><td style="min-width:12em">${esc(c.nome)}<div class="muted small"><span class="nw">${fmtPhone(c.telefone)}</span>${c.modelo?' · '+esc(c.modelo):''}</div></td><td>${brDate(u)}</td><td class="r">${nLavagens(c)}</td><td class="r">${c.diasRetorno||'—'}</td>
+        <td><input class="inline" type="date" data-alerta="${c.id}" value="${esc(c.alerta||'')}" aria-label="Data do alerta de ${esc(c.nome)}"></td>
+        <td><span class="pill ${s.k}">${s.t}</span></td>
+        <td><div class="row" style="flex-wrap:nowrap">${waLink(c)?`<a class="btn sm wa" href="${waLink(c)}" target="_blank" rel="noopener">WhatsApp</a>`:''}<button class="btn sm" data-edit="${c.id}">Editar</button>${delBtn('cliente',c.id)}</div></td></tr>`).join('')}
+      </tbody></table></div>`:'<div class="empty">Nenhum cliente encontrado.</div>'}
+    </section>
+  </div>`;
+};
+
+V.estoque=()=>{
+  const movs=S.movs.filter(m=>inRange(m.data,UI.estDe,UI.estAte)).sort((a,b)=>b.data.localeCompare(a.data));
+  const cons={};movs.filter(m=>m.tipo==='saida').forEach(m=>{const p=prodById(m.produtoId)||{};cons[m.produtoId]=cons[m.produtoId]||{q:0,v:0};cons[m.produtoId].q+=Number(m.qtd);cons[m.produtoId].v+=m.qtd*(m.custo||p.custo||0)});
+  const totCons=Object.values(cons).reduce((a,x)=>a+x.v,0);
+  const dias=Math.max(1,diffDays(UI.estAte,UI.estDe)+1);
+  return `<div class="head"><div><h2>Estoque de material</h2><p>Lance a entrada quando comprar e a saída quando usar. O saldo e o gasto do dia são somados sozinhos.</p></div></div>
+  <div class="cols">
+    <div class="view">
+      <section class="panel"><h3>Lançar entrada / saída</h3>
+        ${S.produtos.length?`<form class="grid" id="fMov" autocomplete="off">
+          <div class="field full"><div class="seg" role="group" aria-label="Tipo"><button type="button" data-tipo="saida" aria-pressed="${UI.tipo!=='entrada'}">Saída (uso)</button><button type="button" data-tipo="entrada" aria-pressed="${UI.tipo==='entrada'}">Entrada (compra)</button></div></div>
+          <div class="field full"><label for="mProd">Produto</label><select id="mProd">${opts(S.produtos,UI.lastProd,p=>`${p.nome} (saldo ${qty(saldo(p.id))} ${p.unidade})`)}</select></div>
+          <div class="field"><label for="mQtd">Quantidade</label><input id="mQtd" type="number" step="0.01" min="0.01" required></div>
+          <div class="field"><label for="mData">Data</label><input id="mData" type="date" value="${today()}" required></div>
+          ${UI.tipo==='entrada'?`<div class="field full"><label for="mCusto">Custo por unidade (R$)</label><input id="mCusto" type="number" step="0.01" min="0" value="${prodById(UI.lastProd||S.produtos[0].id)?.custo??''}"></div>`:''}
+          <div class="field full"><label for="mObs">Observação</label><input id="mObs" placeholder="${UI.tipo==='entrada'?'Fornecedor, nota…':'Opcional'}"></div>
+          <div class="full"><button class="btn primary" type="submit">Lançar ${UI.tipo==='entrada'?'entrada':'saída'}</button></div>
+        </form>`:'<div class="empty">Cadastre um produto abaixo primeiro.</div>'}
+      </section>
+      <section class="panel"><h3>Novo produto</h3>
+        <form class="grid" id="fProd" autocomplete="off">
+          <div class="field full"><label for="pNome">Nome</label><input id="pNome" required placeholder="Shampoo automotivo"></div>
+          <div class="field"><label for="pUn">Unidade</label><select id="pUn"><option value="L">Litro (L)</option><option value="ml">ml</option><option value="un">Unidade</option><option value="kg">kg</option><option value="g">g</option><option value="gl">Galão</option></select></div>
+          <div class="field"><label for="pCusto">Custo por unidade (R$)</label><input id="pCusto" type="number" step="0.01" min="0" value="0"></div>
+          <div class="field"><label for="pMin">Estoque mínimo</label><input id="pMin" type="number" step="0.01" min="0" value="0"></div>
+          <div class="field"><label for="pIni">Quantidade atual</label><input id="pIni" type="number" step="0.01" min="0" value="0"></div>
+          <div class="full"><button class="btn primary" type="submit">Cadastrar produto</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="view">
+      <section class="panel"><h3>Saldo atual</h3>
+        ${S.produtos.length?`<div class="tbl-wrap"><table><thead><tr><th>Produto</th><th class="r">Saldo</th><th>Nível</th><th class="r">Mínimo</th><th class="r">Custo un.</th><th class="r">Valor em estoque</th><th></th></tr></thead><tbody>
+        ${S.produtos.map(p=>{const s=saldo(p.id),low=s<=Number(p.minimo||0);const ref=Math.max(Number(p.minimo||0)*3,s,1);return `<tr class="${low?'st-bad':''}"><td>${esc(p.nome)}${low?' <span class="pill bad">Comprar</span>':''}</td><td class="r"><b>${qty(s)}</b> ${esc(p.unidade)}</td><td><div class="bar ${low?'low':''}"><span style="width:${Math.max(0,Math.min(100,s/ref*100))}%"></span></div></td><td class="r">${qty(p.minimo)}</td><td class="r">${money(p.custo)}</td><td class="r">${money(Math.max(0,s)*p.custo)}</td><td>${delBtn('produto',p.id)}</td></tr>`}).join('')}
+        </tbody></table></div>`:'<div class="empty">Nenhum produto cadastrado.</div>'}
+      </section>
+      <section class="panel"><div class="head"><h3>Consumo no período</h3>
+        <div class="row"><input id="sDe" type="date" value="${UI.estDe}" style="width:auto" aria-label="De"><input id="sAte" type="date" value="${UI.estAte}" style="width:auto" aria-label="Até"></div></div>
+        ${Object.keys(cons).length?`<table><thead><tr><th>Produto</th><th class="r">Usado</th><th class="r">Média/dia</th><th class="r">Custo</th></tr></thead><tbody>${Object.entries(cons).map(([pid,x])=>{const p=prodById(pid)||{};return `<tr><td>${esc(p.nome||'?')}</td><td class="r">${qty(x.q)} ${esc(p.unidade||'')}</td><td class="r">${qty(x.q/dias)} ${esc(p.unidade||'')}</td><td class="r">${money(x.v)}</td></tr>`}).join('')}</tbody><tfoot><tr><td colspan="3">Total gasto em material</td><td class="r">${money(totCons)}</td></tr></tfoot></table>`:'<div class="empty">Nenhuma saída no período.</div>'}
+      </section>
+      <section class="panel"><h3>Movimentações</h3>
+        ${movs.length?`<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Produto</th><th class="r">Qtd</th><th>Obs.</th><th></th></tr></thead><tbody>${movs.map(m=>{const p=prodById(m.produtoId)||{};return `<tr><td>${brDate(m.data)}</td><td><span class="pill ${m.tipo==='entrada'?'ok':'warn'}">${m.tipo==='entrada'?'Entrada':'Saída'}</span></td><td>${esc(p.nome||'?')}</td><td class="r">${qty(m.qtd)} ${esc(p.unidade||'')}</td><td class="muted small">${esc(m.obs||'')}</td><td>${delBtn('mov',m.id)}</td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">Nenhuma movimentação no período.</div>'}
+      </section>
+    </div>
+  </div>`;
+};
+
+V.lavadores=()=>{
+  const list=S.lavagens.filter(l=>inRange(l.data,UI.comDe,UI.comAte));
+  const g={};S.lavadores.forEach(l=>g[l.id]={n:0,v:0,c:0});
+  list.forEach(l=>{const k=l.lavadorId||'';g[k]=g[k]||{n:0,v:0,c:0};g[k].n++;g[k].v+=Number(l.valor);g[k].c+=comissaoDe(l)});
+  const tot=Object.values(g).reduce((a,x)=>({n:a.n+x.n,v:a.v+x.v,c:a.c+x.c}),{n:0,v:0,c:0});
+  return `<div class="head"><div><h2>Comissões dos lavadores</h2><p>Cada lavador recebe ${S.config.comissao}% do valor de cada carro que lavou. A porcentagem fica gravada em cada lavagem, então mudar em Ajustes não altera o que já passou.</p></div>
+    <div class="row"><label class="label" for="kDe">De</label><input id="kDe" type="date" value="${UI.comDe}" style="width:auto"><label class="label" for="kAte">até</label><input id="kAte" type="date" value="${UI.comAte}" style="width:auto"></div></div>
+  <div class="cols">
+    <section class="panel"><h3>Lavadores</h3>
+      <form class="row" id="fLav" autocomplete="off"><input id="lNome" placeholder="Nome do lavador" required style="flex:1;min-width:140px"><button class="btn primary" type="submit">Adicionar</button></form>
+      ${S.lavadores.length?`<table><tbody>${S.lavadores.map(l=>`<tr><td>${esc(l.nome)}</td><td class="r">${delBtn('lavador',l.id,'Remover')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Cadastre os lavadores para escolher na entrada do carro.</div>'}
+    </section>
+    <section class="panel"><h3>Fechamento do período</h3>
+      ${Object.keys(g).length?`<div class="tbl-wrap"><table><thead><tr><th>Lavador</th><th class="r">Carros</th><th class="r">Total lavado</th><th class="r">Comissão a pagar</th></tr></thead><tbody>
+      ${Object.entries(g).map(([k,x])=>`<tr><td>${esc(lavName(k))}</td><td class="r">${x.n}</td><td class="r">${money(x.v)}</td><td class="r"><b>${money(x.c)}</b></td></tr>`).join('')}
+      </tbody><tfoot><tr><td>Total</td><td class="r">${tot.n}</td><td class="r">${money(tot.v)}</td><td class="r">${money(tot.c)}</td></tr></tfoot></table></div>`:'<div class="empty">Sem lavagens no período.</div>'}
+      ${list.length?`<details><summary class="small" style="cursor:pointer">Ver carro por carro</summary><div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Lavador</th><th>Placa</th><th>Serviço</th><th class="r">Valor</th><th class="r">%</th><th class="r">Comissão</th></tr></thead><tbody>${list.sort((a,b)=>b.data.localeCompare(a.data)).map(l=>`<tr><td>${brDate(l.data)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${plateHTML(l.placa)}</td><td>${esc(l.servico)}</td><td class="r">${money(l.valor)}</td><td class="r">${l.comissao??S.config.comissao}%</td><td class="r">${money(comissaoDe(l))}</td></tr>`).join('')}</tbody></table></div></details>`:''}
+    </section>
+  </div>`;
+};
+
+V.ajustes=()=>`<div class="head"><div><h2>Ajustes</h2><p>Nome do lava-jato, comissão, prazo de retorno, tabela de serviços e backup.</p></div></div>
+  <div class="cols-2">
+    <section class="panel"><h3>Geral</h3>
+      <form class="grid" id="fCfg">
+        <div class="field full"><label for="gEmp">Nome do lava-jato</label><input id="gEmp" value="${esc(S.config.empresa)}"></div>
+        <div class="field"><label for="gCom">Comissão do lavador (%)</label><input id="gCom" type="number" min="0" max="100" step="0.5" value="${S.config.comissao}"></div>
+        <div class="field"><label for="gDias">Retorno padrão (dias)</label><input id="gDias" type="number" min="1" value="${S.config.diasPadrao}"></div>
+        <div class="field"><label for="gAviso">Ficar amarelo quantos dias antes</label><input id="gAviso" type="number" min="0" value="${S.config.aviso}"></div>
+        <div class="full"><button class="btn primary" type="submit">Salvar</button></div>
+      </form>
+    </section>
+    <section class="panel"><h3>Serviços e preços</h3>
+      <table><tbody>${S.servicos.map(s=>`<tr><td><input data-srv-nome="${s.id}" value="${esc(s.nome)}" aria-label="Nome do serviço"></td><td style="width:8.5em"><input data-srv-preco="${s.id}" type="number" step="0.01" min="0" value="${s.preco}" aria-label="Preço"></td><td style="width:1%">${delBtn('servico',s.id)}</td></tr>`).join('')}</tbody></table>
+      <form class="row" id="fSrv"><input id="sNome" placeholder="Novo serviço" required style="flex:2;min-width:140px"><input id="sPreco" type="number" step="0.01" min="0" placeholder="R$" required style="flex:1;min-width:80px"><button class="btn" type="submit">Adicionar</button></form>
+    </section>
+    <section class="panel"><h3>Backup</h3>
+      <p class="small muted" style="margin:0">Os dados ficam guardados neste computador, dentro do navegador. Faça um backup toda semana e guarde num pendrive ou no Google Drive. Se trocar de computador, use Restaurar.</p>
+      <div class="row"><button class="btn primary" data-act="backup">Baixar backup</button><label class="btn" for="restore">Restaurar backup</label><input id="restore" type="file" accept=".json,application/json" hidden></div>
+      <p class="hint" id="bkInfo">${S.lavagens.length} lavagens · ${S.clientes.length} clientes · ${S.produtos.length} produtos</p>
+    </section>
+    <section class="panel"><h3>Começar do zero</h3>
+      <p class="small muted" style="margin:0">Apaga todos os carros, clientes, estoque e lavadores. Os serviços voltam ao padrão. Faça backup antes.</p>
+      <div>${delBtn('tudo','x','Apagar todos os dados')}</div>
+    </section>
+  </div>`;
+
+/* ===================== render / rotas ===================== */
+const ROUTES=['hoje','lavagens','clientes','estoque','lavadores','ajustes'];
+function route(){const h=location.hash.slice(1);return ROUTES.includes(h)?h:'hoje'}
+function render(){
+  const r=route();
+  document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));
+  const n=S.clientes.filter(c=>status(c).k==='bad').length;
+  $('#alertCount').innerHTML=n?`<span class="badge-count" title="${n} cliente(s) atrasado(s)">${n}</span>`:'';
+  $('#brandName').textContent=S.config.empresa||'Lava-Jato';
+  $('#main').innerHTML=`<div class="view">${V[r]()}</div>`;
+}
+function commit(msg){save();render();if(msg)toast(msg)}
+window.addEventListener('hashchange',()=>{UI.editCli=null;render();window.scrollTo(0,0)});
+
+/* ===================== eventos ===================== */
+const val=id=>document.getElementById(id)?.value??'';
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='ePlaca'){
+    const p=normPlate(t.value);const c=cliByPlate(p);const info=$('#eInfo');
+    if(c){$('#eNome').value=c.nome;$('#eTel').value=fmtPhone(c.telefone);$('#eModelo').value=c.modelo||'';$('#eDias').value=c.diasRetorno||S.config.diasPadrao;
+      const u=ultimaLavagem(c);info.innerHTML=`Cliente já cadastrado. ${nLavagens(c)} lavagem(ns), última em ${brDate(u)}.`;}
+    else info.textContent=p.length>=7?'Placa nova. Preencha os dados do cliente.':'Digite a placa. Se o carro já veio antes, os dados do cliente aparecem sozinhos.';
+  }
+  if(t.id==='busca'){UI.busca=t.value;const pos=t.selectionStart;render();const b=$('#busca');b.focus();b.setSelectionRange(pos,pos)}
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='eServ'){const s=S.servicos.find(x=>x.id===t.value);if(s)$('#eValor').value=s.preco}
+  else if(t.id==='dia'){UI.dia=t.value||today();render()}
+  else if(t.id==='lDe'||t.id==='lAte'){UI.de=val('lDe');UI.ate=val('lAte');render()}
+  else if(t.id==='sDe'||t.id==='sAte'){UI.estDe=val('sDe');UI.estAte=val('sAte');render()}
+  else if(t.id==='kDe'||t.id==='kAte'){UI.comDe=val('kDe');UI.comAte=val('kAte');render()}
+  else if(t.id==='mProd'){UI.lastProd=t.value;if($('#mCusto'))$('#mCusto').value=prodById(t.value)?.custo??''}
+  else if(t.dataset.alerta){const c=cliById(t.dataset.alerta);if(c){c.alerta=t.value;commit('Data do alerta atualizada')}}
+  else if(t.dataset.srvNome){const s=S.servicos.find(x=>x.id===t.dataset.srvNome);if(s){s.nome=t.value.trim()||s.nome;commit('Serviço atualizado')}}
+  else if(t.dataset.srvPreco){const s=S.servicos.find(x=>x.id===t.dataset.srvPreco);if(s){s.preco=Number(t.value)||0;commit('Preço atualizado')}}
+  else if(t.id==='restore'&&t.files[0]){
+    const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.config||!Array.isArray(d.lavagens))throw 0;S=d;commit('Backup restaurado')}catch(err){toast('Esse arquivo não é um backup do sistema.')}};r.readAsText(t.files[0]);
+  }
+});
+
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='fEntrada'){
+    const placa=normPlate(val('ePlaca'));if(placa.length<7){toast('Placa incompleta. Use 7 letras e números.');return}
+    let c=cliByPlate(placa);const dias=Number(val('eDias'))||S.config.diasPadrao;const data=val('eData')||today();
+    if(!c){c={id:uid(),placa,nome:'',telefone:'',modelo:'',diasRetorno:dias,alerta:'',obs:''};S.clientes.push(c)}
+    c.nome=val('eNome').trim();c.telefone=digits(val('eTel'));c.modelo=val('eModelo').trim()||c.modelo;c.diasRetorno=dias;
+    const srv=S.servicos.find(x=>x.id===val('eServ'));
+    S.lavagens.push({id:uid(),data,clienteId:c.id,placa,servico:srv?.nome||'Lavagem',valor:Number(val('eValor'))||0,lavadorId:val('eLav'),pagamento:val('ePag'),comissao:Number(S.config.comissao)});
+    const u=ultimaLavagem(c);c.alerta=addDays(u,dias);
+    UI.dia=data;commit(`${placa} registrado. Retorno em ${brDate(c.alerta)}.`);
+    setTimeout(()=>$('#ePlaca')?.focus(),0);
+  }
+  else if(f.id==='fCli'){
+    const placa=normPlate(val('cPlaca'));if(placa.length<7){toast('Placa incompleta.');return}
+    const outro=cliByPlate(placa);
+    let c=UI.editCli?cliById(UI.editCli):null;
+    if(outro&&outro!==c){toast('Já existe um cliente com essa placa.');return}
+    if(!c){c={id:uid()};S.clientes.push(c)}
+    Object.assign(c,{placa,nome:val('cNome').trim(),telefone:digits(val('cTel')),modelo:val('cModelo').trim(),diasRetorno:Number(val('cDias'))||S.config.diasPadrao,alerta:val('cAlerta'),obs:val('cObs').trim()});
+    S.lavagens.forEach(l=>{if(l.clienteId===c.id)l.placa=placa});
+    if(!c.alerta){const u=ultimaLavagem(c);if(u)c.alerta=addDays(u,c.diasRetorno)}
+    UI.editCli=null;commit('Cliente salvo');
+  }
+  else if(f.id==='fMov'){
+    const tipo=UI.tipo==='entrada'?'entrada':'saida';const p=prodById(val('mProd'));const q=Number(val('mQtd'));
+    if(!p||!(q>0))return;
+    let custo=p.custo;if(tipo==='entrada'&&val('mCusto')!==''){custo=Number(val('mCusto'));p.custo=custo}
+    S.movs.push({id:uid(),data:val('mData')||today(),produtoId:p.id,tipo,qtd:q,custo,obs:val('mObs').trim()});
+    UI.lastProd=p.id;commit(`${tipo==='entrada'?'Entrada':'Saída'} de ${qty(q)} ${p.unidade} de ${p.nome} lançada`);
+  }
+  else if(f.id==='fProd'){
+    const p={id:uid(),nome:val('pNome').trim(),unidade:val('pUn'),custo:Number(val('pCusto'))||0,minimo:Number(val('pMin'))||0};
+    S.produtos.push(p);const ini=Number(val('pIni'))||0;
+    if(ini>0)S.movs.push({id:uid(),data:today(),produtoId:p.id,tipo:'entrada',qtd:ini,custo:p.custo,obs:'Estoque inicial'});
+    UI.lastProd=p.id;commit('Produto cadastrado');
+  }
+  else if(f.id==='fLav'){const n=val('lNome').trim();if(n){S.lavadores.push({id:uid(),nome:n});commit('Lavador adicionado')}}
+  else if(f.id==='fSrv'){S.servicos.push({id:uid(),nome:val('sNome').trim(),preco:Number(val('sPreco'))||0});commit('Serviço adicionado')}
+  else if(f.id==='fCfg'){Object.assign(S.config,{empresa:val('gEmp').trim()||'Lava-Jato',comissao:Number(val('gCom'))||0,diasPadrao:Number(val('gDias'))||15,aviso:Number(val('gAviso'))||0});commit('Ajustes salvos')}
+});
+
+function doDelete(kind,id){
+  if(kind==='lavagem'){const l=S.lavagens.find(x=>x.id===id);S.lavagens=S.lavagens.filter(x=>x.id!==id);const c=l&&cliById(l.clienteId);if(c){const u=ultimaLavagem(c);c.alerta=u?addDays(u,c.diasRetorno||S.config.diasPadrao):''}return'Lavagem excluída'}
+  if(kind==='cliente'){S.clientes=S.clientes.filter(x=>x.id!==id);S.lavagens=S.lavagens.filter(x=>x.clienteId!==id);return'Cliente e suas lavagens excluídos'}
+  if(kind==='produto'){S.produtos=S.produtos.filter(x=>x.id!==id);S.movs=S.movs.filter(x=>x.produtoId!==id);return'Produto excluído'}
+  if(kind==='mov'){S.movs=S.movs.filter(x=>x.id!==id);return'Movimentação excluída'}
+  if(kind==='lavador'){S.lavadores=S.lavadores.filter(x=>x.id!==id);return'Lavador removido'}
+  if(kind==='servico'){S.servicos=S.servicos.filter(x=>x.id!==id);return'Serviço removido'}
+  if(kind==='tudo'){const cfg=S.config;S=blank();S.config=cfg;return'Todos os dados foram apagados'}
+}
+function download(name,text,type){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-act]');if(!t)return;
+  if(t.dataset.del){
+    // confirmação em dois cliques (o primeiro arma o botão)
+    if(!t.classList.contains('armed')){t.classList.add('armed');t.dataset.orig=t.textContent;t.textContent='Confirmar?';setTimeout(()=>{if(t.isConnected){t.classList.remove('armed');t.textContent=t.dataset.orig}},3000);return}
+    commit(doDelete(t.dataset.del,t.dataset.id));return;
+  }
+  if(t.dataset.edit){UI.editCli=t.dataset.edit;render();window.scrollTo(0,0);return}
+  if(t.dataset.st){UI.filtroSt=t.dataset.st;render();return}
+  if(t.dataset.tipo){UI.tipo=t.dataset.tipo;render();return}
+  const a=t.dataset.act;
+  if(a==='cancelEdit'){UI.editCli=null;render()}
+  else if(a==='limparExemplo'){const cfg={...S.config};S=blank();S.config.comissao=cfg.comissao;commit('Exemplos apagados. Cadastre seus lavadores em Comissões.')}
+  else if(a==='backup'){download(`backup-lavajato-${today()}.json`,JSON.stringify(S,null,1),'application/json');toast('Backup baixado')}
+  else if(a==='csvLav'){
+    const rows=[['Data','Placa','Cliente','Telefone','Serviço','Lavador','Pagamento','Valor','Comissão']];
+    S.lavagens.filter(l=>inRange(l.data,UI.de,UI.ate)).sort((a,b)=>a.data.localeCompare(b.data)).forEach(l=>{const c=cliById(l.clienteId)||{};rows.push([brDate(l.data),l.placa,c.nome||'',fmtPhone(c.telefone),l.servico,lavName(l.lavadorId),l.pagamento,String(l.valor).replace('.',','),comissaoDe(l).toFixed(2).replace('.',',')])});
+    download(`lavagens-${UI.de}-a-${UI.ate}.csv`,'﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n'),'text/csv');toast('Planilha baixada');
+  }
+});
+
+render();
+if(storageOK)save();
+</script>
+
+</body></html>

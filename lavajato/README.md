@@ -1,0 +1,29 @@
+# Lava-Jato Controle
+
+Sistema simples para lava-jato. Funciona inteiro no navegador, sem internet, sem servidor e sem mensalidade.
+
+## Como instalar no computador
+
+1. Baixe o arquivo **`LavaJato.html`** (desta pasta) e salve numa pasta fixa, por exemplo `Documentos\LavaJato`.
+2. Dê dois cliques nele. Ele abre no Chrome ou no Edge.
+3. Para ficar com cara de programa: no Chrome, menu ⋮ → **Transmitir, salvar e compartilhar → Criar atalho** → marque **Abrir como janela**. Vai aparecer um ícone na área de trabalho.
+4. Use sempre o **mesmo navegador** e o **mesmo arquivo**. Os dados ficam guardados nesse navegador, neste computador.
+5. Toda semana vá em **Ajustes → Baixar backup** e guarde o arquivo num pendrive ou no Google Drive.
+
+Na primeira vez ele abre com **dados de exemplo**. Clique em **Apagar exemplos e começar** quando quiser usar de verdade.
+
+## O que ele faz
+
+| Aba | Função |
+|---|---|
+| **Hoje** | Dar entrada no carro (placa, nome, telefone, carro, serviço, valor, pagamento, lavador). Mostra carros do dia, faturamento, comissão de cada lavador, material gasto e o que sobrou. Se a placa já existe, puxa os dados do cliente sozinho. |
+| **Lavagens** | Histórico por período, totais por forma de pagamento e por dia, ticket médio. Exporta planilha CSV (abre no Excel). |
+| **Clientes** | Cada cliente tem os dias para voltar (10, 15…) e a **data do alerta**, que é preenchida sozinha a cada lavagem e pode ser mudada à mão. 🟢 Em dia · 🟡 chegando (3 dias antes, ajustável) · 🔴 passou da data. Botão de **WhatsApp** com a mensagem pronta. |
+| **Estoque** | Produtos (shampoo, pretinho, cera…), entrada quando compra, saída quando usa. Saldo, aviso de "Comprar" abaixo do mínimo, consumo e custo por período. |
+| **Comissões** | Cadastro dos lavadores e fechamento por período: carros, total lavado e comissão a pagar (30%, ajustável). A porcentagem fica gravada em cada lavagem. |
+| **Ajustes** | Nome do lava-jato, % da comissão, prazo padrão de retorno, tabela de serviços e preços, backup e restaurar. |
+
+## Código
+
+- `app.html`: código-fonte (HTML, CSS e JS num único arquivo).
+- `build.sh`: gera o `LavaJato.html` a partir do código-fonte.

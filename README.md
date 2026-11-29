@@ -1,5 +1,7 @@
 # Orça Obra
 
+> Também neste repositório: **[Lava-Jato Controle](lavajato/)**, sistema de entrada de carros, estoque, comissão e alerta de retorno de clientes para lava-jato. Abra `lavajato/LavaJato.html`.
+
 Sistema de orçamentos para construção de casas. Ele funciona inteiro no navegador, sem instalação e sem servidor.
 
 ## Como usar
