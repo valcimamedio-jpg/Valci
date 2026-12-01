@@ -69,6 +69,11 @@ td .nw{white-space:nowrap}
 .btn.sm{padding:4px 9px;font-size:.85rem}
 .btn.danger{color:var(--bad)}
 .btn.danger.armed{background:var(--bad);border-color:var(--bad);color:#fff}
+.paybtn{display:inline-flex;align-items:center;gap:6px;border:1.5px solid currentColor;border-radius:999px;padding:3px 11px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.paybtn::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+.paybtn.sim{background:var(--ok-soft);color:var(--ok)}
+.paybtn.nao{background:var(--bad-soft);color:var(--bad)}
+.kpi.bad .v{color:var(--bad)}
 .btn.wa{color:var(--ok);border-color:var(--ok)}
 
 form.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -80,7 +85,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;
 input.plate-in{font-family:var(--f-mono);font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .hint{font-size:.8rem;color:var(--muted)}
 
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 @media (max-width:1000px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:560px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:2px}
@@ -214,6 +219,8 @@ function status(c){
   if(falta<=Number(S.config.aviso||0))return{k:'warn',t:`Faltam ${falta}d`,d:falta};
   return{k:'ok',t:`Em dia (${falta}d)`,d:falta};
 }
+const isPago=l=>l.pago!==false;
+const payBtn=l=>`<button type="button" class="paybtn ${isPago(l)?'sim':'nao'}" data-pago="${l.id}" title="Clique para mudar">${isPago(l)?'Pago':'Não pago'}</button>`;
 const comissaoDe=l=>(Number(l.valor)||0)*(Number(l.comissao??S.config.comissao)||0)/100;
 function saldo(pid){let s=0;for(const m of S.movs)if(m.produtoId===pid)s+=m.tipo==='entrada'?Number(m.qtd):-Number(m.qtd);return s}
 function inRange(d,a,b){return(!a||d>=a)&&(!b||d<=b)}
@@ -249,6 +256,7 @@ function entradaForm(){
       <div class="field"><label for="eValor">Valor (R$)</label><input id="eValor" type="number" step="0.01" min="0" value="${S.servicos[0]?.preco??''}" required></div>
       <div class="field"><label for="ePag">Pagamento</label><select id="ePag"><option>Pix</option><option>Dinheiro</option><option>Cartão débito</option><option>Cartão crédito</option><option>Fiado</option></select></div>
       <div class="field"><label for="eLav">Lavador</label><select id="eLav">${S.lavadores.length?opts(S.lavadores,lastLav):'<option value="">Cadastre em Comissões</option>'}</select></div>
+      <div class="field"><label for="ePago">Já pagou?</label><select id="ePago"><option value="nao">Não pago ainda</option><option value="sim">Já pagou</option></select></div>
       <div class="field"><label for="eDias">Voltar em (dias)</label><input id="eDias" type="number" min="1" value="${S.config.diasPadrao}"></div>
       <p class="hint full" id="eInfo">Digite a placa. Se o carro já veio antes, os dados do cliente aparecem sozinhos.</p>
       <div class="full row"><button class="btn primary" type="submit">Registrar entrada</button></div>
@@ -263,6 +271,7 @@ V.hoje=()=>{
   const lav=S.lavagens.filter(l=>l.data===d);
   const fat=lav.reduce((a,l)=>a+Number(l.valor),0);
   const com=lav.reduce((a,l)=>a+comissaoDe(l),0);
+  const aRec=lav.filter(l=>!isPago(l)).reduce((a,l)=>a+Number(l.valor),0);
   const saidas=S.movs.filter(m=>m.data===d&&m.tipo==='saida');
   const mat=saidas.reduce((a,m)=>a+Number(m.qtd)*Number(m.custo||prodById(m.produtoId)?.custo||0),0);
   const porLav={};lav.forEach(l=>{const k=l.lavadorId||'';(porLav[k]=porLav[k]||{n:0,v:0,c:0});porLav[k].n++;porLav[k].v+=Number(l.valor);porLav[k].c+=comissaoDe(l)});
@@ -276,15 +285,16 @@ V.hoje=()=>{
     <div class="kpi"><span class="label">Faturamento</span><span class="v">${money(fat)}</span></div>
     <div class="kpi"><span class="label">Comissão lavadores</span><span class="v">${money(com)}</span></div>
     <div class="kpi"><span class="label">Material gasto</span><span class="v">${money(mat)}</span></div>
+    <div class="kpi ${aRec?'bad':''}"><span class="label">Falta receber</span><span class="v">${money(aRec)}</span></div>
     <div class="kpi hl"><span class="label">Sobra do dia</span><span class="v">${money(fat-com-mat)}</span></div>
   </div>
   <div class="cols">
     ${entradaForm()}
     <div class="view">
       <section class="panel"><div class="head"><h3>Carros do dia</h3><span class="muted small">${lav.length} carro(s)</span></div>
-        ${lav.length?`<div class="tbl-wrap"><table><thead><tr><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
-        ${lav.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}<div class="muted small">${esc(c.modelo||'')}</div></td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
-        </tbody><tfoot><tr><td colspan="5">Total</td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:`<div class="empty">Nenhum carro neste dia ainda. Use o formulário para dar entrada.</div>`}
+        ${lav.length?`<div class="tbl-wrap"><table><thead><tr><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th>Pago?</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
+        ${lav.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}<div class="muted small">${esc(c.modelo||'')}</div></td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td>${payBtn(l)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
+        </tbody><tfoot><tr><td colspan="5">Total${aRec?` <span class="pill bad">Falta receber ${money(aRec)}</span>`:''}</td><td></td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:`<div class="empty">Nenhum carro neste dia ainda. Use o formulário para dar entrada.</div>`}
       </section>
       <div class="cols-2">
         <section class="panel"><h3>Comissão do dia</h3>
@@ -304,6 +314,7 @@ V.hoje=()=>{
 V.lavagens=()=>{
   const list=S.lavagens.filter(l=>inRange(l.data,UI.de,UI.ate)).sort((a,b)=>b.data.localeCompare(a.data));
   const fat=list.reduce((a,l)=>a+Number(l.valor),0),com=list.reduce((a,l)=>a+comissaoDe(l),0);
+  const aRecP=list.filter(l=>!isPago(l)).reduce((a,l)=>a+Number(l.valor),0);
   const porPag={};list.forEach(l=>porPag[l.pagamento]=(porPag[l.pagamento]||0)+Number(l.valor));
   const porDia={};list.forEach(l=>{porDia[l.data]=porDia[l.data]||{n:0,v:0};porDia[l.data].n++;porDia[l.data].v+=Number(l.valor)});
   return `<div class="head"><div><h2>Lavagens</h2><p>Todas as entradas de carros por período, com totais por forma de pagamento.</p></div>
@@ -313,6 +324,7 @@ V.lavagens=()=>{
     <div class="kpi"><span class="label">Faturamento</span><span class="v">${money(fat)}</span></div>
     <div class="kpi"><span class="label">Comissões</span><span class="v">${money(com)}</span></div>
     <div class="kpi"><span class="label">Ticket médio</span><span class="v">${money(list.length?fat/list.length:0)}</span></div>
+    <div class="kpi ${aRecP?'bad':''}"><span class="label">Falta receber</span><span class="v">${money(aRecP)}</span></div>
     <div class="kpi"><span class="label">Média carros/dia</span><span class="v">${qty(Object.keys(porDia).length?list.length/Object.keys(porDia).length:0)}</span></div>
   </div>
   <div class="cols">
@@ -321,9 +333,9 @@ V.lavagens=()=>{
       <section class="panel"><h3>Por dia</h3>${Object.keys(porDia).length?`<table><thead><tr><th>Dia</th><th class="r">Carros</th><th class="r">Total</th></tr></thead><tbody>${Object.entries(porDia).sort((a,b)=>b[0].localeCompare(a[0])).map(([k,x])=>`<tr><td>${brDate(k)}</td><td class="r">${x.n}</td><td class="r">${money(x.v)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">—</div>'}</section>
     </div>
     <section class="panel">
-      ${list.length?`<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
-      ${list.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${brDate(l.data)}</td><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}</td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
-      </tbody><tfoot><tr><td colspan="6">Total</td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Nenhuma lavagem nesse período.</div>'}
+      ${list.length?`<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Placa</th><th>Cliente</th><th>Serviço</th><th>Lavador</th><th>Pagto</th><th>Pago?</th><th class="r">Valor</th><th class="r">Comissão</th><th></th></tr></thead><tbody>
+      ${list.map(l=>{const c=cliById(l.clienteId)||{};return `<tr><td>${brDate(l.data)}</td><td>${plateHTML(l.placa)}</td><td>${esc(c.nome||'')}</td><td>${esc(l.servico)}</td><td>${esc(lavName(l.lavadorId))}</td><td>${esc(l.pagamento)}</td><td>${payBtn(l)}</td><td class="r">${money(l.valor)}</td><td class="r">${money(comissaoDe(l))}</td><td>${delBtn('lavagem',l.id)}</td></tr>`}).join('')}
+      </tbody><tfoot><tr><td colspan="6">Total</td><td></td><td class="r">${money(fat)}</td><td class="r">${money(com)}</td><td></td></tr></tfoot></table></div>`:'<div class="empty">Nenhuma lavagem nesse período.</div>'}
     </section>
   </div>`;
 };
@@ -512,7 +524,7 @@ document.addEventListener('submit',e=>{
     if(!c){c={id:uid(),placa,nome:'',telefone:'',modelo:'',diasRetorno:dias,alerta:'',obs:''};S.clientes.push(c)}
     c.nome=val('eNome').trim();c.telefone=digits(val('eTel'));c.modelo=val('eModelo').trim()||c.modelo;c.diasRetorno=dias;
     const srv=S.servicos.find(x=>x.id===val('eServ'));
-    S.lavagens.push({id:uid(),data,clienteId:c.id,placa,servico:srv?.nome||'Lavagem',valor:Number(val('eValor'))||0,lavadorId:val('eLav'),pagamento:val('ePag'),comissao:Number(S.config.comissao)});
+    S.lavagens.push({id:uid(),data,clienteId:c.id,placa,servico:srv?.nome||'Lavagem',valor:Number(val('eValor'))||0,lavadorId:val('eLav'),pagamento:val('ePag'),pago:val('ePago')==='sim',comissao:Number(S.config.comissao)});
     const u=ultimaLavagem(c);c.alerta=addDays(u,dias);
     UI.dia=data;commit(`${placa} registrado. Retorno em ${brDate(c.alerta)}.`);
     setTimeout(()=>$('#ePlaca')?.focus(),0);
@@ -566,6 +578,7 @@ document.addEventListener('click',e=>{
     if(!t.classList.contains('armed')){t.classList.add('armed');t.dataset.orig=t.textContent;t.textContent='Confirmar?';setTimeout(()=>{if(t.isConnected){t.classList.remove('armed');t.textContent=t.dataset.orig}},3000);return}
     commit(doDelete(t.dataset.del,t.dataset.id));return;
   }
+  if(t.dataset.pago){const l=S.lavagens.find(x=>x.id===t.dataset.pago);if(l){l.pago=!isPago(l);commit(`${l.placa}: ${l.pago?'pago':'marcado como não pago'}`)}return}
   if(t.dataset.edit){UI.editCli=t.dataset.edit;render();window.scrollTo(0,0);return}
   if(t.dataset.st){UI.filtroSt=t.dataset.st;render();return}
   if(t.dataset.tipo){UI.tipo=t.dataset.tipo;render();return}
@@ -574,8 +587,8 @@ document.addEventListener('click',e=>{
   else if(a==='limparExemplo'){const cfg={...S.config};S=blank();S.config.comissao=cfg.comissao;commit('Exemplos apagados. Cadastre seus lavadores em Comissões.')}
   else if(a==='backup'){download(`backup-lavajato-${today()}.json`,JSON.stringify(S,null,1),'application/json');toast('Backup baixado')}
   else if(a==='csvLav'){
-    const rows=[['Data','Placa','Cliente','Telefone','Serviço','Lavador','Pagamento','Valor','Comissão']];
-    S.lavagens.filter(l=>inRange(l.data,UI.de,UI.ate)).sort((a,b)=>a.data.localeCompare(b.data)).forEach(l=>{const c=cliById(l.clienteId)||{};rows.push([brDate(l.data),l.placa,c.nome||'',fmtPhone(c.telefone),l.servico,lavName(l.lavadorId),l.pagamento,String(l.valor).replace('.',','),comissaoDe(l).toFixed(2).replace('.',',')])});
+    const rows=[['Data','Placa','Cliente','Telefone','Serviço','Lavador','Pagamento','Pago','Valor','Comissão']];
+    S.lavagens.filter(l=>inRange(l.data,UI.de,UI.ate)).sort((a,b)=>a.data.localeCompare(b.data)).forEach(l=>{const c=cliById(l.clienteId)||{};rows.push([brDate(l.data),l.placa,c.nome||'',fmtPhone(c.telefone),l.servico,lavName(l.lavadorId),l.pagamento,isPago(l)?'Sim':'Não',String(l.valor).replace('.',','),comissaoDe(l).toFixed(2).replace('.',',')])});
     download(`lavagens-${UI.de}-a-${UI.ate}.csv`,'﻿'+rows.map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(';')).join('\r\n'),'text/csv');toast('Planilha baixada');
   }
 });
