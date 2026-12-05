@@ -17,6 +17,7 @@ Na primeira vez ele abre com **dados de exemplo**. Clique em **Apagar exemplos e
 | Aba | Função |
 |---|---|
 | **Hoje** | Dar entrada no carro (placa, nome, telefone, carro, serviço, valor, pagamento, lavador). Botão **Pago / Não pago** em cada carro (verde ou vermelho, clique para trocar) e total que falta receber. Mostra carros do dia, faturamento, comissão de cada lavador, material gasto e o que sobrou. Se a placa já existe, puxa os dados do cliente sozinho. |
+| **Conveniência** | Comandas por cliente: abre com placa, nome e telefone (puxa sozinho se a placa já existe), clica nos produtos para lançar, ajusta quantidade e fecha com forma de pagamento, desconto e troco. Cadastro de produtos com preço de venda, custo e estoque (baixa sozinho ao fechar). Relatório de vendas, lucro e mais vendidos. Na aba Hoje, o botão **Comanda** em cada carro abre a comanda daquele cliente. |
 | **Lavagens** | Histórico por período, totais por forma de pagamento e por dia, ticket médio. Exporta planilha CSV (abre no Excel). |
 | **Clientes** | Cada cliente tem os dias para voltar (10, 15…) e a **data do alerta**, que é preenchida sozinha a cada lavagem e pode ser mudada à mão. 🟢 Em dia · 🟡 chegando (3 dias antes, ajustável) · 🔴 passou da data. Botão de **WhatsApp** com a mensagem pronta. |
 | **Estoque** | Produtos (shampoo, pretinho, cera…), entrada quando compra, saída quando usa. Saldo, aviso de "Comprar" abaixo do mínimo, consumo e custo por período. |
