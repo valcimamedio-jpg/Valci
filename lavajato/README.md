@@ -2,6 +2,16 @@
 
 Sistema simples para lava-jato. Funciona inteiro no navegador, sem internet, sem servidor e sem mensalidade.
 
+## Online (Supabase + Vercel)
+
+Endereço: **https://valcilavajato.vercel.app**
+
+- **Login do dono:** no primeiro acesso, clique em "Criar o login do dono" (e-mail e senha). Esse login vê tudo.
+- **Login dos lavadores:** o dono cria em **Ajustes → Acessos** (usuário e senha). O lavador só vê: registrar o carro do dia, observações, fotos de antes/depois/observação pela câmera e as próprias comissões.
+- **Esqueci minha senha:** o dono recebe um link por e-mail. A senha do lavador é trocada pelo dono em Ajustes → Acessos ("Nova senha"). Qualquer um logado pode trocar a própria senha.
+- Os dados ficam no Supabase (tabela `lavajato_dados`), as fotos no bucket privado `fotos`. Os carros registrados pelos lavadores entram sozinhos no sistema do dono, com o pagamento "A definir".
+- Para levar os dados do computador para a nuvem: no arquivo antigo, **Ajustes → Baixar backup**; no site, **Ajustes → Restaurar backup**.
+
 ## Como instalar no computador
 
 1. Baixe o arquivo **`LavaJato.html`** (desta pasta) e salve numa pasta fixa, por exemplo `Documentos\LavaJato`.
