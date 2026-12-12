@@ -339,7 +339,7 @@ V.hoje=()=>{
   const al=alertsList();
   return `<div class="head"><div><h2>${d===today()?'Hoje':'Dia '+brDate(d)}</h2><p>Entrada dos carros, comissão dos lavadores e material gasto no dia.</p></div>
     <div class="row"><label class="label" for="dia">Dia</label><input id="dia" type="date" value="${d}" style="width:auto"></div></div>
-  ${S.exemplo?`<div class="banner"><span><b>Dados de exemplo.</b> Esses carros, clientes e produtos são só para você ver como funciona.</span><span class="row"><button class="btn sm" data-act="limparExemplo">Apagar exemplos e começar</button></span></div>`:''}
+  ${S.exemplo?`<div class="banner"><span><b>Tem dados de exemplo no sistema.</b> O botão apaga só os exemplos (Carlos Souza, Ana Lima, João, Marcos, Pedro…). O que você cadastrou continua.${CLOUD?' Já usava o sistema no computador? Restaure o backup em Ajustes.':''}</span><span class="row">${CLOUD?'<a class="btn sm" href="#ajustes">Restaurar backup</a>':''}<button class="btn sm" data-act="limparExemplo">Apagar só os exemplos</button></span></div>`:''}
   ${!storageOK?`<div class="banner"><span>Este navegador não está deixando salvar. Faça Backup em Ajustes antes de fechar.</span></div>`:''}
   <div class="kpis">
     <div class="kpi"><span class="label">Carros</span><span class="v">${lav.length}</span></div>
@@ -1271,6 +1271,22 @@ document.addEventListener('submit',e=>{
   else if(f.id==='fCfg'){Object.assign(S.config,{empresa:val('gEmp').trim()||'Lava-Jato',comissao:Number(val('gCom'))||0,diasPadrao:Number(val('gDias'))||15,aviso:Number(val('gAviso'))||0});commit('Ajustes salvos')}
 });
 
+// apaga só o que veio de exemplo e mantém tudo o que a pessoa cadastrou
+function limparExemplos(){
+  const PLACAS=['ABC1D23','QWE4R56','RTY7U89','BRA2E19','MOT0O12'];
+  const LAVS=['João','Marcos','Pedro'];
+  const PRODS=['Shampoo automotivo','Pretinho (pneu)','Cera líquida','Desengraxante','Silicone painel','Flanela / pano'];
+  const cliEx=new Set(S.clientes.filter(c=>PLACAS.includes(c.placa)).map(c=>c.id));
+  const antes=S.lavagens.length+S.clientes.length;
+  S.lavagens=S.lavagens.filter(l=>!cliEx.has(l.clienteId));
+  S.clientes=S.clientes.filter(c=>!cliEx.has(c.id));
+  S.movs=S.movs.filter(m=>!/exemplo/i.test(m.obs||''));
+  S.produtos=S.produtos.filter(p=>!PRODS.includes(p.nome)||S.movs.some(m=>m.produtoId===p.id));
+  S.lavadores=S.lavadores.filter(l=>!LAVS.includes(l.nome)||S.lavagens.some(x=>x.lavadorId===l.id));
+  S.exemplo=false;
+  const n=antes-(S.lavagens.length+S.clientes.length);
+  return n?'Exemplos apagados. Os seus dados continuam.':'Aviso removido. Não havia exemplos para apagar.';
+}
 function doDelete(kind,id){
   if(kind==='lavagem'){const l=S.lavagens.find(x=>x.id===id);S.lavagens=S.lavagens.filter(x=>x.id!==id);const c=l&&cliById(l.clienteId);if(c){const u=ultimaLavagem(c);c.alerta=u?addDays(u,c.diasRetorno||S.config.diasPadrao):''}return'Lavagem excluída'}
   if(kind==='cliente'){S.clientes=S.clientes.filter(x=>x.id!==id);S.lavagens=S.lavagens.filter(x=>x.clienteId!==id);return'Cliente e suas lavagens excluídos'}
@@ -1299,7 +1315,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tipo){UI.tipo=t.dataset.tipo;render();return}
   const a=t.dataset.act;
   if(a==='cancelEdit'){UI.editCli=null;render()}
-  else if(a==='limparExemplo'){const cfg={...S.config};S=blank();S.config.comissao=cfg.comissao;ensureConv();commit('Exemplos apagados. Cadastre seus lavadores em Comissões.')}
+  else if(a==='limparExemplo'){commit(limparExemplos())}
   else if(a==='backup'){download(`backup-lavajato-${today()}.json`,JSON.stringify(S,null,1),'application/json');toast('Backup baixado')}
   else if(a==='csvLav'){
     const rows=[['Data','Placa','Cliente','Telefone','Serviço','Lavador','Pagamento','Pago','Valor','Comissão']];
